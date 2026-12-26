@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Фликерметр LM4</string>
+    <string name="bluetooth_off">Bluetooth выключен</string>
+    <string name="scanning">Ищу прибор…</string>
+    <string name="scan_failed">Поиск не запустился (код %1$d). Выключите и включите Bluetooth</string>
+    <string name="not_found">Прибор не найден. Выдвиньте его внутреннюю часть, чтобы светодиод медленно мигал, и закройте приложение Opple: прибор держит только одно соединение</string>
+    <string name="connecting">Подключаюсь…</string>
+    <string name="connecting_attempt">Подключаюсь, попытка %1$d из %2$d…</string>
+    <string name="link_lost">Связь потеряна. Разбудите прибор и подключитесь снова</string>
+    <string name="reconnecting">Связь прервалась, подключаюсь снова…</string>
+    <string name="dropped_while_measuring">Связь с прибором прервалась во время измерения</string>
+    <string name="disconnected">Отключено</string>
+    <string name="connected">Подключено</string>
+    <string name="capturing">Снимаю осциллограмму…</string>
+    <string name="refining">Уточняю частоту…</string>
+    <string name="no_waveform">Прибор не прислал осциллограмму. Попробуйте ещё раз</string>
+    <string name="ms_fine">%1$.2f мс</string>
+    <string name="ms">%1$.0f мс</string>
+    <string name="menu">Меню</string>
+    <string name="not_connected">Прибор не подключён</string>
+    <string name="no_result">Измерений ещё не было</string>
+    <string name="modulation_depth">глубина модуляции</string>
+    <string name="wave_title">Яркость во времени</string>
+    <string name="wave_hint">Жёлтая линия без шума, серая как пришла с датчика</string>
+    <string name="risk_title">Рекомендации IEEE 1789</string>
+    <string name="risk_hint">Зелёная зона: без риска, жёлтая: низкий риск, красная: повышенный</string>
+    <string name="repeat">Повторять</string>
+    <string name="connect">Подключить прибор</string>
+    <string name="measuring">Измеряю…</string>
+    <string name="measure">Измерить мерцание</string>
+    <string name="cancel">Отмена</string>
+    <string name="no_bluetooth">В этом телефоне нет Bluetooth</string>
+    <string name="location_needed">На этой версии Android поиск Bluetooth-приборов работает только с включённой геолокацией. Само местоположение приложение не использует.</string>
+    <string name="turn_on">Включить</string>
+    <string name="permission_denied">Без разрешения на Bluetooth прибор не найти. Его можно выдать в настройках приложения</string>
+    <string name="lux">%1$s лк</string>
+    <string name="light_low">Темновато: поднесите прибор ближе к лампе</string>
+    <string name="light_high">Слишком ярко: отодвиньте прибор от лампы</string>
+    <string name="light_fair">Света достаточно, точнее всего при 300–3000 лк</string>
+    <string name="light_good">Освещённость подходит для измерения</string>
+    <string name="with_battery">%1$s · батарея %2$d%%</string>
+    <string name="unreliable">Измерение недостоверно</string>
+    <string name="no_flicker">Мерцания не обнаружено</string>
+    <string name="risk_none">Мерцание есть, риска нет</string>
+    <string name="risk_low">Низкий риск</string>
+    <string name="risk_high">Повышенный риск</string>
+    <string name="irregular">Нерегулярное мерцание</string>
+    <string name="demo_result">ДЕМО · %1$s</string>
+    <string name="frequency_unknown">Частота: не определяется</string>
+    <string name="frequency_coarse">Частота: около %1$s Гц</string>
+    <string name="frequency">Частота: %1$s Гц</string>
+    <string name="pulsation">Коэффициент пульсации (до 300 Гц): %1$s %%</string>
+    <string name="flicker_index">Индекс мерцания: %1$s</string>
+    <string name="raw_depth">Без очистки от шума: %1$s %%</string>
+    <string name="overload">Датчик перегружен (%1$s лк). Отодвиньте прибор от лампы и повторите</string>
+    <string name="too_dim">Слишком мало света (%1$s лк). Поднесите прибор ближе и повторите</string>
+    <string name="stale">Прибор прислал старую осциллограмму. Повторите измерение</string>
+    <string name="weak">Сигнал слабый, мелкое мерцание может быть не видно. Поднесите прибор ближе</string>
+    <string name="disconnect">Отключить прибор</string>
+    <string name="correction">Поправка частоты</string>
+    <string name="demo">Демо без прибора</string>
+    <string name="share_log">Отправить журнал</string>
+    <string name="about_title">О приложении</string>
+    <string name="close">Закрыть</string>
+    <string name="demo_title">Пример источника</string>
+    <string name="correction_value">Поправка частоты: ×%1$s</string>
+    <string name="correction_how">Измерьте лампу накаливания, включённую в розетку: она мерцает ровно на 100 Гц (на 120 Гц в сетях 60 Гц). Затем откройте этот пункт снова.</string>
+    <string name="correction_ask">Последнее измерение: %1$s Гц. Если это лампа накаливания от сети, её настоящая частота %2$s Гц. Подогнать шкалу?</string>
+    <string name="adjust">Подогнать</string>
+    <string name="reset">Сбросить</string>
+    <string name="log_subject">Журнал фликерметра</string>
+    <string name="about">Неофициальное приложение для Opple Light Master IV. С компанией Opple не связано, в интернет не выходит.\n\nПротокол прибора и коэффициенты взяты из открытых проектов opple-bridge (© 2026 Gabriele Baudo) и lightmeter (© 2026 Sunday Light), лицензия MIT. Полный текст лежит в файле THIRD_PARTY_NOTICES.md исходного кода.</string>
+    <string-array name="frequency_axis">
+        <item>1</item>
+        <item>10</item>
+        <item>100</item>
+        <item>1к</item>
+        <item>10к</item>
+        <item>100к Гц</item>
+    </string-array>
+    <string-array name="demo_sources">
+        <item>Лампа накаливания, 100 Гц</item>
+        <item>Дешёвая LED-лампа, 100 Гц</item>
+        <item>ШИМ-диммер, 240 Гц</item>
+        <item>Хороший драйвер, без мерцания</item>
+    </string-array>
+</resources>

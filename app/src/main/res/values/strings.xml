@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LM4 Flicker Meter</string>
+    <string name="bluetooth_off">Bluetooth is off</string>
+    <string name="scanning">Looking for the meter…</string>
+    <string name="scan_failed">The scan did not start (code %1$d). Turn Bluetooth off and on again</string>
+    <string name="not_found">Meter not found. Push its inner part out so that the LED flashes slowly, and close the Opple app: the meter accepts only one connection</string>
+    <string name="connecting">Connecting…</string>
+    <string name="connecting_attempt">Connecting, attempt %1$d of %2$d…</string>
+    <string name="link_lost">Connection lost. Wake the meter and connect again</string>
+    <string name="reconnecting">Connection dropped, reconnecting…</string>
+    <string name="dropped_while_measuring">The connection dropped during the measurement</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="connected">Connected</string>
+    <string name="capturing">Capturing the waveform…</string>
+    <string name="refining">Refining the frequency…</string>
+    <string name="no_waveform">The meter did not send a waveform. Try again</string>
+    <string name="ms_fine">%1$.2f ms</string>
+    <string name="ms">%1$.0f ms</string>
+    <string name="menu">Menu</string>
+    <string name="not_connected">The meter is not connected</string>
+    <string name="no_result">No measurements yet</string>
+    <string name="modulation_depth">modulation depth</string>
+    <string name="wave_title">Brightness over time</string>
+    <string name="wave_hint">Yellow: noise removed. Grey: as the sensor sent it</string>
+    <string name="risk_title">IEEE 1789 recommendations</string>
+    <string name="risk_hint">Green: no risk. Yellow: low risk. Red: elevated risk</string>
+    <string name="repeat">Repeat</string>
+    <string name="connect">Connect the meter</string>
+    <string name="measuring">Measuring…</string>
+    <string name="measure">Measure flicker</string>
+    <string name="cancel">Cancel</string>
+    <string name="no_bluetooth">This phone has no Bluetooth</string>
+    <string name="location_needed">On this version of Android, scanning for Bluetooth devices works only with location turned on. The app does not use your location.</string>
+    <string name="turn_on">Turn on</string>
+    <string name="permission_denied">The meter cannot be found without the Bluetooth permission. You can grant it in the app settings</string>
+    <string name="lux">%1$s lx</string>
+    <string name="light_low">Rather dark: move the meter closer to the lamp</string>
+    <string name="light_high">Too bright: move the meter away from the lamp</string>
+    <string name="light_fair">Enough light, 300–3000 lx is the most accurate</string>
+    <string name="light_good">The light level is right for measuring</string>
+    <string name="with_battery">%1$s · battery %2$d%%</string>
+    <string name="unreliable">Unreliable measurement</string>
+    <string name="no_flicker">No flicker detected</string>
+    <string name="risk_none">Flicker present, no risk</string>
+    <string name="risk_low">Low risk</string>
+    <string name="risk_high">Elevated risk</string>
+    <string name="irregular">Irregular flicker</string>
+    <string name="demo_result">DEMO · %1$s</string>
+    <string name="frequency_unknown">Frequency: cannot be determined</string>
+    <string name="frequency_coarse">Frequency: about %1$s Hz</string>
+    <string name="frequency">Frequency: %1$s Hz</string>
+    <string name="pulsation">Pulsation factor (up to 300 Hz): %1$s %%</string>
+    <string name="flicker_index">Flicker index: %1$s</string>
+    <string name="raw_depth">Without noise removal: %1$s %%</string>
+    <string name="overload">The sensor is overloaded (%1$s lx). Move the meter away from the lamp and repeat</string>
+    <string name="too_dim">Too little light (%1$s lx). Move the meter closer and repeat</string>
+    <string name="stale">The meter sent an old waveform. Repeat the measurement</string>
+    <string name="weak">The signal is weak, slight flicker may go unnoticed. Move the meter closer</string>
+    <string name="disconnect">Disconnect the meter</string>
+    <string name="correction">Frequency correction</string>
+    <string name="demo">Demo without a meter</string>
+    <string name="share_log">Send the log</string>
+    <string name="about_title">About</string>
+    <string name="close">Close</string>
+    <string name="demo_title">Sample light source</string>
+    <string name="correction_value">Frequency correction: ×%1$s</string>
+    <string name="correction_how">Measure an incandescent lamp plugged into the mains: it flickers at exactly 100 Hz (120 Hz on 60 Hz mains). Then open this item again.</string>
+    <string name="correction_ask">Last measurement: %1$s Hz. If this was an incandescent lamp on mains power, its true frequency is %2$s Hz. Adjust the scale?</string>
+    <string name="adjust">Adjust</string>
+    <string name="reset">Reset</string>
+    <string name="log_subject">LM4 Flicker Meter log</string>
+    <string name="about">Unofficial app for the Opple Light Master IV. Not affiliated with Opple. The app does not use the internet.\n\nThe meter protocol and coefficients come from the open-source projects opple-bridge (© 2026 Gabriele Baudo) and lightmeter (© 2026 Sunday Light), MIT licence. The full text is in THIRD_PARTY_NOTICES.md in the source code.</string>
+    <string-array name="frequency_axis">
+        <item>1</item>
+        <item>10</item>
+        <item>100</item>
+        <item>1k</item>
+        <item>10k</item>
+        <item>100k Hz</item>
+    </string-array>
+    <string-array name="demo_sources">
+        <item>Incandescent lamp, 100 Hz</item>
+        <item>Cheap LED lamp, 100 Hz</item>
+        <item>PWM dimmer, 240 Hz</item>
+        <item>Good driver, no flicker</item>
+    </string-array>
+</resources>

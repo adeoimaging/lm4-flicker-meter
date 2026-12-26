@@ -1,0 +1,51 @@
+plugins {
+    id "com.android.application"
+}
+
+// Ключ подписи лежит вне git: keystore.properties и keystore/ перечислены в .gitignore.
+def signing = new Properties()
+def signingFile = rootProject.file("keystore.properties")
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace "com.lmflicker.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.lmflicker.app"
+        minSdk 26
+        targetSdk 34
+        versionCode 2
+        versionName "1.1"
+    }
+
+    signingConfigs {
+        release {
+            if (signingFile.exists()) {
+                storeFile rootProject.file(signing.storeFile)
+                storePassword signing.storePassword
+                keyAlias signing.keyAlias
+                keyPassword signing.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (signingFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        disable "OldTargetApi"
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+}
