@@ -246,13 +246,13 @@ public final class Flicker {
     /**
      * Индекс риска 0..100. Зоны совпадают с IEEE 1789: до 30 без риска, 30-60 низкий, выше 60
      * повышенный. Сами баллы — условная шкала приложения: 100 соответствует полному мерцанию
-     * на 100 Гц. Границы здесь продолжаются выше 100 %, чтобы баллы убывали с частотой плавно.
+     * на 10 Гц: там глубина 100 % превышает границу низкого риска в 400 раз. Границы здесь продолжаются выше 100 %, чтобы баллы убывали с частотой плавно.
      */
     public static double score(double f, double depth) {
         double n = noRiskLine(f), l = lowRiskLine(f);
         if (depth <= n) return 30 * depth / n;
         if (depth <= l) return 30 + 30 * (depth - n) / (l - n);
-        return Math.min(100, 60 + 40 * Math.log(depth / l) / Math.log(12.5));
+        return Math.min(100, 60 + 40 * Math.log(depth / l) / Math.log(400));
     }
 
     public static Risk risk(double f, double depth) {

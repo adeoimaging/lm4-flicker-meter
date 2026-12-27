@@ -69,7 +69,7 @@
     <string name="adjust">Подогнать</string>
     <string name="reset">Сбросить</string>
     <string name="log_subject">Журнал фликерметра</string>
-    <string name="about">Неофициальное приложение для Opple Light Master IV. С компанией Opple не связано, в интернет не выходит.\n\nИндекс риска — собственная шкала приложения по границам IEEE 1789: 0–30 без риска, 30–60 низкий риск, 60–100 повышенный. 100 означает полное мерцание на 100 Гц. Это не вероятность вреда.\n\nПротокол прибора и коэффициенты взяты из открытых проектов opple-bridge (© 2026 Gabriele Baudo) и lightmeter (© 2026 Sunday Light), лицензия MIT. Полный текст лежит в файле THIRD_PARTY_NOTICES.md исходного кода.</string>
+    <string name="about">Неофициальное приложение для Opple Light Master IV. С компанией Opple не связано, в интернет не выходит.\n\nИндекс риска — собственная шкала приложения по границам IEEE 1789: 0–30 без риска, 30–60 низкий риск, 60–100 повышенный. 100 означает полное мерцание на 10 Гц. Это не вероятность вреда.\n\nПротокол прибора и коэффициенты взяты из открытых проектов opple-bridge (© 2026 Gabriele Baudo) и lightmeter (© 2026 Sunday Light), лицензия MIT. Полный текст лежит в файле THIRD_PARTY_NOTICES.md исходного кода.</string>
     <string name="score_caption">Индекс риска, 0–100 (по границам IEEE 1789)</string>
     <string name="depth">Глубина модуляции: %1$s %%</string>
     <string name="depth_below">Глубина модуляции: меньше %1$s %%</string>

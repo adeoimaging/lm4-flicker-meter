@@ -69,7 +69,7 @@
     <string name="adjust">Adjust</string>
     <string name="reset">Reset</string>
     <string name="log_subject">LM4 Flicker Meter log</string>
-    <string name="about">Unofficial app for the Opple Light Master IV. Not affiliated with Opple. The app does not use the internet.\n\nThe risk index is this app\'s own scale built on the IEEE 1789 limits: 0–30 no risk, 30–60 low risk, 60–100 elevated risk. 100 means full flicker at 100 Hz. It is not a probability of harm.\n\nThe meter protocol and coefficients come from the open-source projects opple-bridge (© 2026 Gabriele Baudo) and lightmeter (© 2026 Sunday Light), MIT licence. The full text is in THIRD_PARTY_NOTICES.md in the source code.</string>
+    <string name="about">Unofficial app for the Opple Light Master IV. Not affiliated with Opple. The app does not use the internet.\n\nThe risk index is this app\'s own scale built on the IEEE 1789 limits: 0–30 no risk, 30–60 low risk, 60–100 elevated risk. 100 means full flicker at 10 Hz. It is not a probability of harm.\n\nThe meter protocol and coefficients come from the open-source projects opple-bridge (© 2026 Gabriele Baudo) and lightmeter (© 2026 Sunday Light), MIT licence. The full text is in THIRD_PARTY_NOTICES.md in the source code.</string>
     <string name="score_caption">Risk index, 0–100 (by IEEE 1789 limits)</string>
     <string name="depth">Modulation depth: %1$s %%</string>
     <string name="depth_below">Modulation depth: below %1$s %%</string>

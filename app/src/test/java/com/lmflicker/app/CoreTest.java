@@ -94,8 +94,8 @@ public class CoreTest {
 
     /** Таблица, согласованная с автором приложения. */
     @Test public void scoreTable() {
-        double[][] t = {{100, 2, 18}, {100, 10, 64}, {100, 30, 81}, {100, 100, 100}, {240, 100, 86},
-            {1000, 100, 64}, {5000, 100, 18}, {20000, 100, 5}};
+        double[][] t = {{100, 2, 18}, {100, 10, 61}, {100, 30, 69}, {246.6, 99.5, 71}, {100, 100, 77},
+            {50, 100, 89}, {10, 100, 100}, {5, 100, 100}, {1000, 100, 61.5}, {5000, 100, 18}, {20000, 100, 5}};
         for (double[] x : t) assertEquals(x[2], Flicker.score(x[0], x[1]), 0.51);
         for (double f = 1; f < 40000; f *= 1.07) for (double d = 0.05; d < 100; d *= 1.2) {
             double v = Flicker.score(f, d);
@@ -109,7 +109,7 @@ public class CoreTest {
         assertEquals(0, measure(190, 2.1, t -> 1).score, 0);
         assertEquals(-1, measure(4, 2.1, t -> 1).score, 0); // темно
         assertEquals(-1, measure(12, 2.1, t -> 1).score, 0); // мерцание могло утонуть в шуме
-        assertEquals(74, measure(150, 2, sine(100, 0.2)).score, 2);
+        assertEquals(66, measure(150, 2, sine(100, 0.2)).score, 1);
     }
 
     /** Картинка на экране: яркость плывёт или переключается, это не мерцание. */

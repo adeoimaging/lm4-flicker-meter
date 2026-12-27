@@ -38,9 +38,9 @@ The index always matches the IEEE 1789 zones: 0–30 no risk, 30–60 low risk, 
 
 - up to N: 30 · D / N
 - N to L: 30 + 30 · (D − N) / (L − N)
-- above L: 60 + 40 · ln(D / L) / ln(12.5), at most 100
+- above L: 60 + 40 · ln(D / L) / ln(400), at most 100
 
-100 means full flicker at 100 Hz. The limits come from IEEE, but the scores are this app's own scale, not a probability of harm. The app shows a dash when the measurement cannot support a number.
+100 means full flicker at 10 Hz; full flicker at 100 Hz gives 77. The limits come from IEEE, but the scores are this app's own scale, not a probability of harm. The app shows a dash when the measurement cannot support a number.
 
 ## Limits
 
