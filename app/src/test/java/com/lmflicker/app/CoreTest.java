@@ -92,6 +92,54 @@ public class CoreTest {
         assertEquals(Flicker.Risk.HIGH, r.risk);
     }
 
+    /** Таблица, согласованная с автором приложения. */
+    @Test public void scoreTable() {
+        double[][] t = {{100, 2, 18}, {100, 10, 64}, {100, 30, 81}, {100, 100, 100}, {240, 100, 86},
+            {1000, 100, 64}, {5000, 100, 18}, {20000, 100, 5}};
+        for (double[] x : t) assertEquals(x[2], Flicker.score(x[0], x[1]), 0.51);
+        for (double f = 1; f < 40000; f *= 1.07) for (double d = 0.05; d < 100; d *= 1.2) {
+            double v = Flicker.score(f, d);
+            Flicker.Risk r = Flicker.risk(f, d);
+            assertEquals(f + " Гц " + d, r, v <= 30.1 && r == Flicker.Risk.NONE ? Flicker.Risk.NONE
+                : v <= 60 ? Flicker.Risk.LOW : Flicker.Risk.HIGH);
+        }
+    }
+
+    @Test public void scoreOfResults() {
+        assertEquals(0, measure(190, 2.1, t -> 1).score, 0);
+        assertEquals(-1, measure(4, 2.1, t -> 1).score, 0); // темно
+        assertEquals(-1, measure(12, 2.1, t -> 1).score, 0); // мерцание могло утонуть в шуме
+        assertEquals(74, measure(150, 2, sine(100, 0.2)).score, 2);
+    }
+
+    /** Картинка на экране: яркость плывёт или переключается, это не мерцание. */
+    @Test public void changingPicture() {
+        List<DoubleUnaryOperator> scenes = Arrays.asList(
+            t -> 1 + 3 * (t - 0.07), t -> 1 - 2 * (t - 0.07), t -> t < 0.06 ? 0.7 : 1.3, t -> t < 0.013 ? 1.4 : 0.8,
+            sine(3, 0.3), sine(1, 0.5));
+        for (int i = 0; i < scenes.size(); i++) {
+            DoubleUnaryOperator s = scenes.get(i);
+            Flicker.Result r = measure(100, 2, s);
+            assertFalse("scene " + i + " f=" + r.frequency, r.detected);
+            assertTrue("scene " + i, r.unsteady);
+            assertEquals(-1, r.score, 0);
+            // Настоящее мерцание подсветки должно быть видно и на фоне смены картинки.
+            Flicker.Result m = measure(100, 2, t -> s.applyAsDouble(t) * (1 + 0.25 * Math.sin(2 * Math.PI * 120 * t)));
+            assertEquals("scene " + i, 120, m.frequency, 2);
+            assertEquals("scene " + i, 25, m.depth, 12);
+        }
+    }
+
+    /** Прибор держат в руке: освещённость слегка плывёт, но лампа ровная. */
+    @Test public void handDrift() {
+        Flicker.Result r = measure(190, 2, t -> 1 + 0.4 * t);
+        assertFalse(r.detected);
+        assertEquals(0, r.score, 0);
+        Flicker.Result m = measure(190, 2, t -> (1 + 0.4 * t) * (1 + 0.2 * Math.sin(2 * Math.PI * 100 * t)));
+        assertEquals(100, m.frequency, 1);
+        assertEquals(20, m.depth, 2);
+    }
+
     @Test public void frequencyCorrection() {
         assertEquals(1024.0 * 1024 / 150 * 0.95, Flicker.sampleRate(Flicker.FINE, 0.95), 1e-9);
     }

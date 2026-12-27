@@ -37,7 +37,7 @@ import com.lmflicker.app.core.Light;
 import java.util.Locale;
 
 public final class MainActivity extends Activity implements Meter.Listener {
-    private static final int ASK_PERMISSIONS = 1, ASK_BLUETOOTH = 2, REPEAT_MS = 1500;
+    private static final int ASK_PERMISSIONS = 1, ASK_BLUETOOTH = 2, REPEAT_MS = 800, MAX_RESUMES = 2;
     private static final String CORRECTION = "correction";
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -45,10 +45,14 @@ public final class MainActivity extends Activity implements Meter.Listener {
     private SharedPreferences prefs;
     private Meter meter;
     private boolean resumeOnStart;
+    /** Нажатое измерение ещё не дало результата; после обрыва связи его нужно повторить. */
+    private boolean pending;
+    private int resumes;
+    private double lux = -1;
     private Flicker.Result last;
 
     private float dp;
-    private TextView status, light, verdict, depth, details, note;
+    private TextView status, light, verdict, score, details, note;
     private WaveView wave;
     private RiskView risk;
     private CheckBox repeat;
@@ -114,11 +118,12 @@ public final class MainActivity extends Activity implements Meter.Listener {
         verdict.setText(R.string.no_result);
         verdict.setTypeface(Typeface.DEFAULT_BOLD);
         result.addView(verdict);
-        depth = text(52, Palette.TEXT);
-        depth.setText("—");
-        result.addView(depth);
+        score = text(64, Palette.TEXT);
+        score.setText("—");
+        score.setIncludeFontPadding(false);
+        result.addView(score);
         TextView caption = text(13, Palette.MUTED);
-        caption.setText(R.string.modulation_depth);
+        caption.setText(R.string.score_caption);
         result.addView(caption);
         details = text(16, Palette.TEXT);
         details.setLineSpacing(0, 1.25f);
@@ -146,7 +151,7 @@ public final class MainActivity extends Activity implements Meter.Listener {
         repeat = new CheckBox(this);
         repeat.setText(R.string.repeat);
         repeat.setTextColor(Palette.TEXT);
-        repeat.setOnCheckedChangeListener((v, on) -> { if (!on) main.removeCallbacks(again); });
+        repeat.setOnCheckedChangeListener((v, on) -> { if (!on && !pending) main.removeCallbacks(again); });
         bottom.addView(repeat);
         action = new Button(this);
         action.setAllCaps(false);
@@ -223,18 +228,34 @@ public final class MainActivity extends Activity implements Meter.Listener {
     private void onAction() {
         switch (meter.state()) {
             case IDLE: start(); break;
-            case READY: measure(); break;
+            case READY:
+                pending = true;
+                resumes = 0;
+                measure();
+                break;
             default: meter.disconnect();
         }
     }
 
     private void measure() {
         main.removeCallbacks(again);
-        meter.measureFlicker();
+        meter.measureFlicker(repeat.isChecked());
         refreshAction();
     }
 
-    private final Runnable again = this::measure;
+    /** Повтор: ждёт связи и подходящего света, чтобы не мучить прибор заведомо негодными захватами. */
+    private final Runnable again = this::repeatMeasure;
+
+    private void repeatMeasure() {
+        if (!repeat.isChecked() && !pending || meter.state() == Meter.State.IDLE) return;
+        boolean unsuitable = lux >= 0 && (lux < 10 || lux > 4000);
+        if (meter.state() == Meter.State.READY && lux >= 0 && !unsuitable) {
+            measure();
+            return;
+        }
+        if (unsuitable) put(note, getString(R.string.waiting_for_light));
+        main.postDelayed(again, REPEAT_MS);
+    }
 
     // --- разрешения и Bluetooth ---
 
@@ -305,13 +326,18 @@ public final class MainActivity extends Activity implements Meter.Listener {
 
     @Override public void onState(Meter.State state, String text) {
         status.setText(text);
-        if (state != Meter.State.READY) put(light, "");
+        if (state != Meter.State.READY) {
+            put(light, "");
+            lux = -1;
+        }
+        if (state == Meter.State.IDLE) pending = false;
         if (state == Meter.State.IDLE) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         refreshAction();
     }
 
     @Override public void onLight(Light l) {
+        lux = l.lux;
         put(light, getString(R.string.lux, num(l.lux, l.lux < 100 ? 1 : 0)) + (l.cct > 0 ? "   " + num(l.cct, 0) + " K" : ""));
         String hint = getString(l.lux < 100 ? R.string.light_low : l.lux > 4000 ? R.string.light_high
             : l.lux < 300 || l.lux > 3000 ? R.string.light_fair : R.string.light_good);
@@ -320,16 +346,20 @@ public final class MainActivity extends Activity implements Meter.Listener {
 
     @Override public void onFlickerProgress(String text) { put(note, text); }
 
-    @Override public void onFlickerError(String text) {
+    @Override public void onFlickerError(String text, boolean dropped) {
         put(note, text);
+        if (!dropped || ++resumes > MAX_RESUMES) pending = false;
+        if (pending || repeat.isChecked()) main.postDelayed(again, REPEAT_MS);
         refreshAction();
     }
 
-    @Override public void onFlicker(Flicker.Result r) {
+    @Override public void onFlicker(Flicker.Result r, boolean finished) {
         show(r, false);
+        if (!finished) return;
+        pending = false;
+        resumes = 0;
         refreshAction();
-        // Повторять при перегрузке нельзя: по чужому опыту прибор после этого зависает.
-        if (repeat.isChecked() && r.main.signal != Flicker.Signal.OVERLOAD) main.postDelayed(again, REPEAT_MS);
+        if (repeat.isChecked()) main.postDelayed(again, REPEAT_MS);
     }
 
     private void show(Flicker.Result r, boolean demo) {
@@ -338,7 +368,7 @@ public final class MainActivity extends Activity implements Meter.Listener {
         boolean unusable = p.signal == Flicker.Signal.OVERLOAD || p.signal == Flicker.Signal.TOO_DIM;
         int title;
         int color;
-        if (unusable) {
+        if (unusable || r.unsteady || (!r.detected && r.score < 0)) {
             title = R.string.unreliable;
             color = Palette.MUTED;
         } else if (!r.detected) {
@@ -354,20 +384,26 @@ public final class MainActivity extends Activity implements Meter.Listener {
         }
         verdict.setText(demo ? getString(R.string.demo_result, getString(title)) : getString(title));
         verdict.setTextColor(color);
-        depth.setText(unusable ? "—" : r.detected ? num(r.depth, 1) + " %" : "< " + num(Math.max(p.noiseDepth, 0.1), 1) + " %");
+        score.setText(r.score < 0 ? "—" : num(r.score, 0));
+        score.setTextColor(r.score < 0 ? Palette.MUTED : color);
         StringBuilder s = new StringBuilder();
         if (!unusable && r.detected) {
             s.append(r.frequency <= 0 ? getString(R.string.frequency_unknown)
                 : getString(r.coarse ? R.string.frequency_coarse : R.string.frequency,
                     num(r.frequency, r.frequency < 1000 && !r.coarse ? 1 : 0)));
+            s.append('\n').append(getString(R.string.depth, num(r.depth, 1)));
             s.append('\n').append(getString(R.string.pulsation, num(r.pulsation, 1)));
             s.append('\n').append(getString(R.string.flicker_index, num(r.index, 3)));
         }
+        if (!unusable && !r.detected && !r.unsteady) s.append(getString(R.string.depth_below, num(Math.max(p.minDepth, 0.1), 1)));
         if (!unusable) s.append(s.length() > 0 ? "\n" : "").append(getString(R.string.raw_depth, num(p.rawDepth, 1)));
         put(details, s.toString());
         put(note, p.signal == Flicker.Signal.OVERLOAD ? getString(R.string.overload, num(p.lux, 0))
             : p.signal == Flicker.Signal.TOO_DIM ? getString(R.string.too_dim, num(p.lux, 0))
             : r.stale ? getString(R.string.stale)
+            : r.unsteady ? getString(R.string.unsteady)
+            : p.unsteady ? getString(R.string.unsteady_depth)
+            : !r.detected && r.score < 0 ? getString(R.string.cannot_exclude)
             : p.signal == Flicker.Signal.WEAK ? getString(R.string.weak) : "");
         wave.show(p, r.detected ? r.frequency : 0);
         risk.show(unusable || !r.detected ? 0 : r.frequency, r.depth);
@@ -396,6 +432,7 @@ public final class MainActivity extends Activity implements Meter.Listener {
 
     private void disconnect() {
         main.removeCallbacks(again);
+        pending = false;
         meter.disconnect();
     }
 

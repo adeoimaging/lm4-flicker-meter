@@ -20,7 +20,6 @@
     <string name="menu">Menu</string>
     <string name="not_connected">The meter is not connected</string>
     <string name="no_result">No measurements yet</string>
-    <string name="modulation_depth">modulation depth</string>
     <string name="wave_title">Brightness over time</string>
     <string name="wave_hint">Yellow: noise removed. Grey: as the sensor sent it</string>
     <string name="risk_title">IEEE 1789 recommendations</string>
@@ -70,7 +69,14 @@
     <string name="adjust">Adjust</string>
     <string name="reset">Reset</string>
     <string name="log_subject">LM4 Flicker Meter log</string>
-    <string name="about">Unofficial app for the Opple Light Master IV. Not affiliated with Opple. The app does not use the internet.\n\nThe meter protocol and coefficients come from the open-source projects opple-bridge (© 2026 Gabriele Baudo) and lightmeter (© 2026 Sunday Light), MIT licence. The full text is in THIRD_PARTY_NOTICES.md in the source code.</string>
+    <string name="about">Unofficial app for the Opple Light Master IV. Not affiliated with Opple. The app does not use the internet.\n\nThe risk index is this app\'s own scale built on the IEEE 1789 limits: 0–30 no risk, 30–60 low risk, 60–100 elevated risk. 100 means full flicker at 100 Hz. It is not a probability of harm.\n\nThe meter protocol and coefficients come from the open-source projects opple-bridge (© 2026 Gabriele Baudo) and lightmeter (© 2026 Sunday Light), MIT licence. The full text is in THIRD_PARTY_NOTICES.md in the source code.</string>
+    <string name="score_caption">Risk index, 0–100 (by IEEE 1789 limits)</string>
+    <string name="depth">Modulation depth: %1$s %%</string>
+    <string name="depth_below">Modulation depth: below %1$s %%</string>
+    <string name="unsteady">The brightness was changing during the measurement, so flicker cannot be told apart. On a screen, show a still picture</string>
+    <string name="unsteady_depth">The brightness was changing during the measurement, the depth is approximate</string>
+    <string name="cannot_exclude">There is too little light to rule flicker out. Move the meter closer</string>
+    <string name="waiting_for_light">Repeating is paused: waiting for 10 to 4000 lx</string>
     <string-array name="frequency_axis">
         <item>1</item>
         <item>10</item>

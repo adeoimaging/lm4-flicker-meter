@@ -39,6 +39,10 @@ public final class Flicker {
         public double depth, rawDepth;
         /** Какую глубину дал бы один только шум, %. */
         public double noiseDepth;
+        /** Самое слабое периодическое мерцание, которое ещё можно заметить, %. */
+        public double minDepth;
+        /** Яркость менялась во время захвата, например из-за картинки на экране. */
+        public boolean unsteady;
         public double index;
         /** Коэффициент пульсации по составляющим до 300 Гц, %. */
         public double pulsation;
@@ -54,10 +58,23 @@ public final class Flicker {
         public boolean detected;
         public double frequency, depth, index, pulsation;
         public Risk risk;
+        /** Индекс риска 0..100 или -1, если оценить нельзя. */
+        public double score = -1;
+        /** Яркость менялась, а мерцания на этом фоне не найдено. */
+        public boolean unsteady;
         /** Частоту уточнить не удалось: погрешность около 40 Гц. */
         public boolean coarse;
         /** Прибор повторно прислал старую осциллограмму. */
         public boolean stale;
+
+        /** Подставляет частоту, уточнённую в предыдущем измерении той же лампы. */
+        public void refineWith(double f) {
+            if (score < 0 || !detected) return;
+            frequency = f;
+            coarse = false;
+            risk = Flicker.risk(f, depth);
+            score = Flicker.score(f, depth);
+        }
     }
 
     /**
@@ -110,17 +127,37 @@ public final class Flicker {
         double sigma = floor * Math.sqrt(N / Math.log(2));
         p.noiseDepth = Math.min(99.5, 2.27 * sigma / mean * 100);
 
+        // Медиана спектра шума равна floor, а синус глубины m даёт пик m*mean/2.
+        p.minDepth = Math.min(99.5, 2 * DETECT * floor / mean * 100);
+
         int best = 1;
         for (int k = 2; k < N / 2; k++) if (mag[k] > mag[best]) best = k;
         boolean tone = mag[best] >= DETECT * Math.max(floor, 1e-9) && mag[best] > 1e-6;
+        int base = 0;
+        // За 150 мс меньше полутора периодов — это не мерцание, а плавное или резкое изменение
+        // яркости. Его спектр спадает как 1/k, поэтому мерцание ищем заметно выше этой кривой.
+        boolean drift = period == FINE && mag[1] >= DETECT * floor && mag[1] > mag[2];
+        if (drift) {
+            // Лёгкий дрейф от движения руки не мешает; серьёзным считаем около 15 % за захват.
+            p.unsteady = mag[1] > 0.025 * mean;
+            double edge = 0; // k*mag[k] у скачка не превышает этой величины
+            for (int k = 1; k <= 6; k++) edge = Math.max(edge, k * mag[k]);
+            tone = false;
+            for (int k = 3; k < N / 2 - 1; k++) {
+                if (mag[k] < Math.max(DETECT * floor, 3 * edge / k) || mag[k] < mag[k - 1] || mag[k] < mag[k + 1]) continue;
+                if (!tone || mag[k] > mag[best]) best = k;
+                tone = true;
+            }
+            base = best;
+        }
 
         // Очень узкие импульсы размазаны по всему спектру: шумом их считать нельзя.
-        double timed = tone ? 0 : pulseFrequency(coupled, peak, p.sampleRate);
-        boolean irregular = !tone && timed == 0 && sigma > 6 + 0.05 * mean;
+        double timed = tone || drift ? 0 : pulseFrequency(coupled, peak, p.sampleRate);
+        boolean irregular = !tone && !drift && timed == 0 && sigma > 6 + 0.05 * mean;
         p.detected = tone || timed > 0 || irregular;
 
         if (tone) {
-            double[] clean = synth(re, im, mag, KEEP * floor, N / 2, mean);
+            double[] clean = synth(re, im, mag, KEEP * floor, base, N / 2, mean);
             p.wave = scale(clean, mean);
             p.depth = depth(clean);
             p.index = index(clean);
@@ -136,7 +173,7 @@ public final class Flicker {
         }
         if (p.detected) {
             int limit = (int) Math.floor(300 * N / p.sampleRate) + 1;
-            double[] low = synth(re, im, mag, KEEP * floor, limit + 1, mean);
+            double[] low = synth(re, im, mag, KEEP * floor, base, limit + 1, mean);
             double lo = Double.MAX_VALUE, hi = 0;
             // У краёв окна обрезанный спектр даёт выбросы, поэтому берём середину.
             for (int i = N / 10; i < N - N / 10; i++) { lo = Math.min(lo, low[i]); hi = Math.max(hi, low[i]); }
@@ -156,7 +193,11 @@ public final class Flicker {
         Result r = new Result();
         r.main = broad;
         boolean usable = second != null && second.signal != Signal.OVERLOAD && second.signal != Signal.TOO_DIM;
-        if (usable && second.period == FINE && second.detected) {
+        // В широком захвате такая частота — меньше полутора периодов: судим по длинному захвату.
+        boolean vague = broad.detected && broad.frequency > 0 && broad.frequency < 60;
+        if (usable && second.period == FINE && vague) {
+            r.main = second;
+        } else if (usable && second.period == FINE && second.detected) {
             boolean agrees = broad.detected && broad.frequency > 0
                 && Math.abs(second.frequency - broad.frequency) < 60;
             // Захват 25 мс не видит медленное мерцание, а 150 мс видит.
@@ -179,19 +220,39 @@ public final class Flicker {
                 r.frequency = second.frequency;
             }
         }
-        boolean bad = m.signal == Signal.OVERLOAD || m.signal == Signal.TOO_DIM;
-        r.risk = bad || (r.detected && r.frequency <= 0) ? Risk.UNKNOWN
-            : r.detected ? risk(r.frequency, r.depth) : Risk.NONE;
+        r.unsteady = !r.detected && (m.unsteady || (usable && second.unsteady));
+        boolean bad = m.signal == Signal.OVERLOAD || m.signal == Signal.TOO_DIM || r.unsteady
+            || (r.detected && r.frequency <= 0)
+            // Света так мало, что под шумом могло бы спрятаться и опасное мерцание на 100 Гц.
+            || (!r.detected && m.minDepth > noRiskLimit(100));
+        r.risk = bad ? Risk.UNKNOWN : r.detected ? risk(r.frequency, r.depth) : Risk.NONE;
+        r.score = bad ? -1 : r.detected ? score(r.frequency, r.depth) : 0;
         return r;
     }
 
     /** Границы рекомендаций IEEE 1789-2015, % глубины модуляции. */
     public static double noRiskLimit(double f) {
-        return f > 3000 ? 100 : Math.min(100, (f < 90 ? 0.01 : 0.0333) * f);
+        return f > 3000 ? 100 : Math.min(100, noRiskLine(f));
     }
 
     public static double lowRiskLimit(double f) {
-        return f > 1250 ? 100 : Math.min(100, (f < 90 ? 0.025 : 0.08) * f);
+        return f > 1250 ? 100 : Math.min(100, lowRiskLine(f));
+    }
+
+    private static double noRiskLine(double f) { return (f < 90 ? 0.01 : 0.0333) * f; }
+
+    private static double lowRiskLine(double f) { return (f < 90 ? 0.025 : 0.08) * f; }
+
+    /**
+     * Индекс риска 0..100. Зоны совпадают с IEEE 1789: до 30 без риска, 30-60 низкий, выше 60
+     * повышенный. Сами баллы — условная шкала приложения: 100 соответствует полному мерцанию
+     * на 100 Гц. Границы здесь продолжаются выше 100 %, чтобы баллы убывали с частотой плавно.
+     */
+    public static double score(double f, double depth) {
+        double n = noRiskLine(f), l = lowRiskLine(f);
+        if (depth <= n) return 30 * depth / n;
+        if (depth <= l) return 30 + 30 * (depth - n) / (l - n);
+        return Math.min(100, 60 + 40 * Math.log(depth / l) / Math.log(12.5));
     }
 
     public static Risk risk(double f, double depth) {
@@ -238,10 +299,12 @@ public final class Flicker {
     }
 
     /** Обратное преобразование только по гармоникам выше порога и ниже номера limit. */
-    private static double[] synth(double[] re, double[] im, double[] mag, double threshold, int limit, double mean) {
+    private static double[] synth(double[] re, double[] im, double[] mag, double threshold, int base, int limit, double mean) {
         double[] a = new double[N], b = new double[N];
         for (int k = 1; k < Math.min(limit, N / 2); k++) {
             if (mag[k] < threshold) continue;
+            // На фоне дрейфа яркости оставляем только основную частоту base и её гармоники.
+            if (base > 0 && (k < base - 3 || Math.abs(k - base * Math.round(k / (double) base)) > 3)) continue;
             a[k] = re[k]; b[k] = im[k];
             a[N - k] = re[N - k]; b[N - k] = im[N - k];
         }

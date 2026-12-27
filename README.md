@@ -4,7 +4,8 @@
 
 A free Android app (8.0 and later) that connects to the **Opple Light Master IV** over Bluetooth and measures lamp flicker:
 
-- modulation depth, frequency and flicker index;
+- a risk index from 0 to 100 built on the IEEE 1789 limits;
+- frequency, modulation depth and flicker index;
 - pulsation factor (components up to 300 Hz);
 - the IEEE 1789 risk zone;
 - the brightness waveform, plus lux and colour temperature.
@@ -31,8 +32,19 @@ If something goes wrong, open ⋮ → **Send the log** and attach the text to an
 - Overload and lack of light are reported as an unreliable measurement.
 - The frequency is interpolated, and false frequencies caused by ripple above 20 kHz are recognised.
 
+## Risk index
+
+The index always matches the IEEE 1789 zones: 0–30 no risk, 30–60 low risk, 60–100 elevated risk. With D the modulation depth, N and L the "no risk" and "low risk" limits at the measured frequency (N = 0.0333·f and L = 0.08·f, or 0.01·f and 0.025·f below 90 Hz):
+
+- up to N: 30 · D / N
+- N to L: 30 + 30 · (D − N) / (L − N)
+- above L: 60 + 40 · ln(D / L) / ln(12.5), at most 100
+
+100 means full flicker at 100 Hz. The limits come from IEEE, but the scores are this app's own scale, not a probability of harm. The app shows a dash when the measurement cannot support a number.
+
 ## Limits
 
+- Flicker slower than about 10 Hz cannot be measured. If the picture on a screen changes during a measurement, the app says so: show a still picture.
 - The meter's exact sampling rate is not documented, so the frequency may be off by about 5%. Check it with an incandescent lamp on mains power (100 or 120 Hz) and adjust it in ⋮ → **Frequency correction**.
 - This is not a certified measuring instrument.
 

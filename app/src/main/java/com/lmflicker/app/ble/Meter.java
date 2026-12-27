@@ -41,8 +41,10 @@ public final class Meter {
         void onState(State state, String text);
         void onLight(Light light);
         void onFlickerProgress(String text);
-        void onFlicker(Flicker.Result result);
-        void onFlickerError(String text);
+        /** @param last false, если частота ещё уточняется */
+        void onFlicker(Flicker.Result result, boolean last);
+        /** @param dropped true, если пропала связь и прибор подключается заново */
+        void onFlickerError(String text, boolean dropped);
     }
 
     private interface Reply {
@@ -56,8 +58,12 @@ public final class Meter {
     private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
 
     private static final int SCAN_MS = 15000, PICK_MS = 1200, OPEN_MS = 15000;
-    private static final int COMMAND_MS = 3000, FLICKER_MS = 8000, POLL_MS = 700;
-    private static final int MAX_RETRIES = 4, MAX_MISSED = 3;
+    private static final int COMMAND_MS = 3000, POLL_MS = 700;
+    /** Сколько ждать первую страницу осциллограммы и сколько каждую следующую. */
+    private static final int FLICKER_MS = 8000, PAGE_MS = 2500;
+    /** В режиме повтора каждое пятое измерение полное, остальные без уточняющего захвата. */
+    private static final int QUICK_IN_ROW = 4;
+    private static final int MAX_RETRIES = 4, MAX_MISSED = 5;
 
     private final Context context;
     private final Listener listener;
@@ -83,6 +89,14 @@ public final class Meter {
 
     private boolean measuring;
     private int[] lastSamples;
+    private Flicker.Result lastFull;
+    private int quick;
+
+    // Для журнала: что происходило перед обрывом.
+    private long connectedAt, sentAt, receivedAt;
+    private int sentOpcode;
+    private double lastLux = -1;
+    private int captures;
 
     public Meter(Context context, Journal journal, Listener listener) {
         this.context = context.getApplicationContext();
@@ -191,7 +205,12 @@ public final class Meter {
     /** Соединение потеряно или не открылось: закрываем и пробуем снова с растущей паузой. */
     private void lost(String why) {
         if (state == State.IDLE) return;
-        journal.add("link lost: " + why);
+        long now = SystemClock.elapsedRealtime();
+        journal.add(String.format(Locale.ROOT, "link lost: %s; %s, connected %d s, command 0x%04x sent %d ms ago, "
+                + "last data %d ms ago, %d captures, %.0f lx, dropped messages %d", why, measuring ? "measuring" : "polling",
+            connectedAt == 0 ? 0 : (now - connectedAt) / 1000, sentOpcode, now - sentAt, now - receivedAt,
+            captures, lastLux, assembler.dropped));
+        connectedAt = 0;
         closeGatt();
         if (retries++ >= MAX_RETRIES) {
             set(State.IDLE, R.string.link_lost);
@@ -219,7 +238,7 @@ public final class Meter {
         }
         if (measuring) {
             measuring = false;
-            listener.onFlickerError(context.getString(R.string.dropped_while_measuring));
+            listener.onFlickerError(context.getString(R.string.dropped_while_measuring), true);
         }
     }
 
@@ -303,6 +322,8 @@ public final class Meter {
     }
 
     private void ready() {
+        connectedAt = SystemClock.elapsedRealtime();
+        captures = 0;
         main.removeCallbacks(openTimeout);
         missed = 0;
         set(State.READY, R.string.connected);
@@ -315,6 +336,8 @@ public final class Meter {
     @SuppressWarnings("deprecation")
     private void exchange(int opcode, byte[] frame, int timeout, Reply handler, Runnable failed) {
         replyOpcode = opcode + 1;
+        sentOpcode = opcode;
+        sentAt = SystemClock.elapsedRealtime();
         reply = handler;
         onTimeout = () -> {
             reply = null;
@@ -330,6 +353,8 @@ public final class Meter {
     }
 
     private void received(byte[] frame) {
+        receivedAt = SystemClock.elapsedRealtime();
+        missed = 0; // любые данные, даже опоздавшие, означают, что связь жива
         byte[] message = assembler.feed(frame);
         if (message == null || reply == null || Protocol.opcode(message) != replyOpcode) return;
         Reply current = reply;
@@ -369,9 +394,12 @@ public final class Meter {
         if (state != State.READY || measuring || reply != null) return;
         exchange(Protocol.REQ_MEASURE, Protocol.command(Protocol.REQ_MEASURE, nextSeq()), COMMAND_MS, m -> {
             Protocol.Measurement raw = Protocol.parseMeasurement(m);
-            missed = 0;
             retries = 0;
-            if (raw != null) listener.onLight(new Light(raw, calibration));
+            if (raw != null) {
+                Light light = new Light(raw, calibration);
+                lastLux = light.lux;
+                listener.onLight(light);
+            }
             main.postDelayed(poll, POLL_MS);
             return true;
         }, () -> {
@@ -382,26 +410,49 @@ public final class Meter {
 
     // --- мерцание ---
 
-    public void measureFlicker() {
+    /** @param repeating подряд идущие измерения: частоту можно уточнять не каждый раз */
+    public void measureFlicker(boolean repeating) {
         if (state != State.READY || measuring) return;
         measuring = true;
+        if (!repeating) lastFull = null;
+        long started = SystemClock.elapsedRealtime();
         main.removeCallbacks(poll);
         listener.onFlickerProgress(context.getString(R.string.capturing));
         whenFree(() -> capture(Flicker.BROAD, 2, broad -> {
             int next = Flicker.nextPeriod(broad.pass);
             if (next == 0) {
-                finish(Flicker.combine(broad.pass, null), broad.stale);
+                finish(Flicker.combine(broad.pass, null), broad.stale, started);
                 return;
             }
+            if (sameAsBefore(broad.pass)) {
+                Flicker.Result r = Flicker.combine(broad.pass, null);
+                r.refineWith(lastFull.frequency);
+                quick++;
+                finish(r, broad.stale, started);
+                return;
+            }
+            quick = 0;
+            if (broad.pass.detected && broad.pass.frequency >= 60 && !broad.stale)
+                listener.onFlicker(Flicker.combine(broad.pass, null), false);
             listener.onFlickerProgress(context.getString(R.string.refining));
-            capture(next, 2, second -> finish(Flicker.combine(broad.pass, second.pass), broad.stale || second.stale),
-                // Первый захват уже полноценный, не выбрасываем его.
-                () -> finish(Flicker.combine(broad.pass, null), broad.stale));
+            capture(next, 2, second -> {
+                Flicker.Result r = Flicker.combine(broad.pass, second.pass);
+                lastFull = second.stale || broad.stale ? null : r;
+                finish(r, broad.stale || second.stale, started);
+            }, () -> finish(Flicker.combine(broad.pass, null), broad.stale, started)); // первый захват уже полноценный
         }, () -> {
             measuring = false;
             main.postDelayed(poll, POLL_MS);
-            listener.onFlickerError(context.getString(R.string.no_waveform));
+            listener.onFlickerError(context.getString(R.string.no_waveform), false);
         }));
+    }
+
+    /** Лампа та же, что в прошлом полном измерении: уточнённую частоту можно взять оттуда. */
+    private boolean sameAsBefore(Flicker.Pass p) {
+        Flicker.Result f = lastFull;
+        return f != null && quick < QUICK_IN_ROW && f.detected && !f.coarse && p.detected
+            && f.frequency >= 60 && f.frequency < 2000 && Math.abs(p.frequency - f.frequency) < 20
+            && Math.abs(p.depth - f.depth) <= Math.max(1, 0.1 * f.depth);
     }
 
     /** Ждёт окончания опроса, который уже в пути. */
@@ -421,6 +472,7 @@ public final class Meter {
     private void capture(int period, int attempts, OnShot done, Runnable failed) {
         Protocol.Capture c = new Protocol.Capture(period);
         long started = SystemClock.elapsedRealtime();
+        captures++;
         Runnable again = () -> {
             // Пауза, чтобы опоздавшие страницы не смешались со следующим захватом.
             if (attempts > 1) later(500, () -> capture(period, attempts - 1, done, failed));
@@ -434,6 +486,9 @@ public final class Meter {
                     journal.add("capture " + period + ": pages lost");
                     finishExchange();
                     again.run();
+                } else if (page >= 0) {
+                    main.removeCallbacks(onTimeout);
+                    main.postDelayed(onTimeout, PAGE_MS);
                 }
                 return false;
             }
@@ -446,6 +501,7 @@ public final class Meter {
                 return false;
             }
             Light light = new Light(c.light, calibration);
+            lastLux = light.lux;
             Shot shot = new Shot();
             shot.stale = stale;
             shot.pass = Flicker.analyse(c.samples, period, c.range, light.lux, correction);
@@ -468,10 +524,11 @@ public final class Meter {
         main.postDelayed(() -> { if (g != null && g == gatt && measuring) r.run(); }, ms);
     }
 
-    private void finish(Flicker.Result r, boolean stale) {
+    private void finish(Flicker.Result r, boolean stale, long started) {
+        journal.add("measured in " + (SystemClock.elapsedRealtime() - started) + " ms, index " + Math.round(r.score));
         r.stale = stale;
         measuring = false;
         main.postDelayed(poll, POLL_MS);
-        listener.onFlicker(r);
+        listener.onFlicker(r, true);
     }
 }
